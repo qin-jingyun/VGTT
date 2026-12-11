@@ -76,7 +76,7 @@ VGTT/
 ```
 
 | File | Description |
-| --- | --- |
+| :--- | :--- |
 | [`train.py`](train.py) | Entry point for both training stages, optimization, distributed training, and checkpoint management |
 | [`vgtt/model.py`](vgtt/model.py) | VGGT integration, feature extraction, stage-specific parameter freezing, and geometry prediction |
 | [`vgtt/codec.py`](vgtt/codec.py) | LARA, dual JSCC encoders, DLCM/DLCD, shared decoder, and CLIS |
@@ -89,11 +89,11 @@ VGTT/
 VGTT is trained in two stages, as illustrated below. Stage I performs channel-aware self-distillation to train the communication modules while keeping the pretrained VGGT backbone and geometry heads frozen. Stage II performs end-to-end geometry-forcing by jointly optimizing the communication modules, the deep backbone blocks, and the geometry heads.
 
 <p align="center">
-  <img src="./images/training.png" alt="VGTT two-stage training strategy" style="width:100%">
+  <img src="./images/training.png" alt="VGTT two-stage training strategy" width="75%">
 </p>
 
 | Stage | Trainable components | Epochs | Peak learning rate |
-| --- | --- | ---: | ---: |
+| :--- | :--- | :--- | :--- |
 | I: Channel-Aware Self-Distillation | VGTT communication modules | 200 | `1e-4` |
 | II: End-to-End Geometry-Forcing | Communication modules, AA frame/global blocks 18–23, and all three geometry heads | 100 | `1e-5` |
 
@@ -246,7 +246,7 @@ python train.py --stage 2 \
 **Training Configuration.** The following table summarizes the main defaults. Run `python train.py --help` for the complete list of command-line options.
 
 | Setting | Default | Command-line option |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | Channel | AWGN | `--channel awgn` or `--channel rayleigh` |
 | Training SNR | 1, 4, 7, 10, 13 dB | `--snr-db` |
 | Patch CBR | Budgets corresponding to 64, 128, 256, and 512 real symbols per token | `--cbr` |
@@ -259,23 +259,23 @@ python train.py --stage 2 \
 
 The default image size is divisible by the VGGT patch size of 14. If GPU memory is limited, reduce the view count (for example, use `--max-views 4`) and, if necessary, choose a smaller `--image-size` that is divisible by 14. Use `--num-workers 0` for serial data loading.
 
-**Channel and rate settings.** The default channel is AWGN; `--channel rayleigh` selects phase-compensated Rayleigh fading. The training loop samples the SNR and target CBR from the configured lists. The `--cbr` argument specifies the patch CBR in complex channel uses per RGB source value. With patch width (p=14), the shared budget is
+**Channel and rate settings.** The default channel is AWGN; `--channel rayleigh` selects phase-compensated Rayleigh fading. The training loop samples the SNR and target CBR from the configured lists. The `--cbr` argument specifies the patch CBR $\rho$ in complex channel uses per RGB source value. With patch width $p=14$, the shared budget is
 
 $$
-D_\rho = \operatorname{round}(6p^2\rho)
-       = \operatorname{round}(1176\rho)
+D_\rho = \mathrm{round}(6p^2\rho)
+       = \mathrm{round}(1176\rho)
 $$
 
 real symbols per token. For example, `--cbr 0.05442177 0.10884354` selects budgets of 64 and 128 real symbols. Camera and register tokens use the same per-token budget as patch tokens. The codec reports both patch CBR and actual CBR, including special-token overhead and final I/Q padding.
 
 During training, half of the updates sample a uniform random allocation split and use hard prefix masks; the other half use LARA to predict the split and apply a differentiable transmit ramp. Stage II inherits the Stage I channel, SNR list, CBR list, image size, and view range unless explicitly overridden.
 
-**Optimization and supervision.** Both stages use AdamW with weight decay `0.05`, gradient clipping at `1.0`, and cosine learning-rate decay following `1,000` optimizer updates of linear warmup. The peak learning rates are `1e-4` for Stage I and `1e-5` for Stage II. The weights $(\lambda_1, \lambda_2, \lambda_3)$ in Eq. (4) are $(1, 0.5, 0.1)$ in Stage I and $(0.1, 0.1, 1)$ in Stage II. Camera supervision uses an L1 loss, while depth and point-map supervision use masked BerHu losses on valid values.
+**Optimization and supervision.** Both stages use AdamW with weight decay `0.05`, gradient clipping at `1.0`, and cosine learning-rate decay following `1,000` optimizer updates of linear warmup. The peak learning rates are `1e-4` for Stage I and `1e-5` for Stage II. The weights $(\lambda_1, \lambda_2, \lambda_3)$ in Eq. (4) are $(1, 0.5, 0.1)$ in Stage I and $(0.1, 0.1, 1)$ in Stage II. Camera supervision uses an $L_1$ loss, while depth and point-map supervision use masked BerHu losses on valid values.
 
 **Checkpoints and resume.** At each completed epoch, the trainer saves the following files in the output directory:
 
 | File | Contents |
-| --- | --- |
+| :--- | :--- |
 | `stage1_best.pt` / `stage2_best.pt` | Model weights from the epoch with the lowest globally averaged **training** objective |
 | `stage1_last.pt` / `stage2_last.pt` | Latest model, optimizer and scaler states, completed epoch, and update counter |
 
