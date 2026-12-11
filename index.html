@@ -1245,7 +1245,7 @@
             </h1>
 
             <div class="conference-name">
-                <a href="https://www.comsoc.org/publications/journals/ieee-jsac" class="author-name">IEEE JSAC 2026, Under Review</a>
+                <a href="https://www.comsoc.org/publications/journals/ieee-jsac" class="author-name">Accepted by IEEE JSAC 2026</a>
             </div>
 
             <div class="authors">
@@ -1267,7 +1267,7 @@
             </div>
 
             <div class="btn-row">
-                <a href="#" class="pill-btn"><i class="fa-regular fa-file-pdf"></i> Paper</a>
+                <a href="https://ieeexplore.ieee.org/document/11839524" class="pill-btn"><i class="fa-regular fa-file-pdf"></i> Paper</a>
                 <a href="#" class="pill-btn"><i class="ai ai-arxiv"></i> arXiv</a>
                 <a href="https://github.com/qin-jingyun/VGTT" class="pill-btn"><i class="fa-brands fa-github"></i> GitHub Repository</a>
             </div>
@@ -1388,44 +1388,40 @@
             <h2>Method</h2>
 
             <p>
-                VGTT inherits the front end of VGGT: a DINOv2 tokenizer and an Alternating-Attention backbone turn unposed multi-view images into intermediate token features at every backbone layer. The geometry heads of VGGT impose two constraints on any transmission scheme. The DPT head reads a fixed set of four backbone layers, $\{\mathbf{z}_4, \mathbf{z}_{11}, \mathbf{z}_{17}, \mathbf{z}_{23}\}$, which sets an effectiveness constraint, since the receiver must deliver features at all four depths. The camera head reads a single camera token at the deepest layer, which sets a reliability constraint, since that token has no spatial redundancy. Guided by these constraints, VGTT places only a deep anchor $\mathbf{z}_{23}$ and a shallow anchor $\mathbf{z}_{11}$ on the wireless channel. The two anchors pass through LARA, an asymmetric pair of JSCC encoders, and DLCM before the channel; the receiver mirrors these stages with DLCD and a shared JSCC decoder, and CLIS restores the two non-transmitted layers so that the VGGT heads receive all four. The pipeline is trained over wireless channels in two stages, a channel-aware self-distillation stage followed by an end-to-end geometry-forcing stage, so that bandwidth allocation, channel protection, and feature recovery co-adapt across channel conditions.
+                VGTT inherits the front end of VGGT. A DINOv2 tokenizer and an Alternating-Attention (AA) backbone turn unposed multi-view images into intermediate token features at every backbone layer. We index the 24 AA layers by $\ell$ from 0 to 23 and denote the token features at layer $\ell$ by $\mathbf{z}_\ell$. The geometry heads of VGGT impose two constraints on any transmission scheme. The Dense Prediction Transformer (DPT) head reads a fixed set of four backbone layers, $\{\mathbf{z}_4,\mathbf{z}_{11},\mathbf{z}_{17},\mathbf{z}_{23}\}$, which sets an effectiveness constraint, since the receiver must deliver features at all four depths. The camera head reads a single camera token per view at the deepest layer, which sets a reliability constraint, since that token has no spatial redundancy. Guided by these constraints, VGTT places only a deep anchor $\mathbf{z}_{23}$ and a shallow anchor $\mathbf{z}_{11}$ on the wireless channel. LARA allocates the channel budget between the two anchors, which pass through separate JSCC encoders and DLCM before transmission. The receiver recovers both anchors through DLCD and a shared JSCC decoder, and CLIS restores the two non-transmitted layers. The pipeline is trained in two stages, a channel-aware self-distillation stage followed by an end-to-end geometry-forcing stage.
             </p>
 
             <h3 class="method-heading">Layer-Adaptive Rate Allocator (LARA)</h3>
             <p>
-                LARA resolves the tension between the four-layer effectiveness constraint and the limited bandwidth of a wireless link. Transmitting only the deepest layer leaves the recovered geometry smoothed, because that layer carries geometric semantics but little texture. The four layers instead split into a shallow group rich in texture and a deep group rich in geometry, so VGTT sends one anchor from each group. The two anchors also differ in compressibility and in noise tolerance, and both depend on the channel state, so the split between them cannot be fixed in advance. Given the signal-to-noise ratio $\gamma$ and the target channel bandwidth ratio $\rho$, LARA forms an input $\mathbf{u}$ and predicts a split $\alpha$ that maps to the per-anchor dimensions:
+                The two anchors differ in compressibility and noise tolerance. The deep anchor retains geometric semantics under aggressive compression, while the shallow anchor requires more dimensions to preserve fine spatial details. The optimal allocation between them therefore varies with channel conditions and available bandwidth. Given the instantaneous signal-to-noise ratio (SNR) $\gamma$ in dB and the target channel bandwidth ratio (CBR) $\rho$, LARA forms a two-dimensional input vector $\mathbf{u}$. A lightweight multilayer perceptron (MLP) $f_{\boldsymbol{\theta}}$ with learnable parameters $\boldsymbol{\theta}$, followed by a sigmoid function $\sigma$, produces a raw allocation ratio $\alpha_{\mathrm{raw}}$. This ratio is linearly mapped to a bounded range $[\alpha_{\min},\alpha_{\max}]$ to obtain the deep anchor's bandwidth share $\alpha$. For a patch of width $p$, the total budget is $D_\rho=\lfloor6p^2\rho\rceil$ real symbols per token, where $\lfloor\cdot\rceil$ denotes rounding to the nearest integer. The resulting per-anchor dimensions $d_{23}$ and $d_{11}$ are determined as follows, with $\top$ denoting transposition.
             </p>
             <div class="math-block">
-                $$
-                \mathbf{u} = [\gamma/20,\ \rho]^{\top}, \quad
-                \alpha = \alpha_{\min} + (\alpha_{\max} - \alpha_{\min})\,\sigma\!\left(f_{\boldsymbol{\theta}}(\mathbf{u})\right), \quad
-                d_{23} = \lfloor \alpha D \rceil, \quad d_{11} = D - d_{23}.
-                $$
+                $$ \mathbf{u} = [\gamma/20,\ \rho]^{\top}, \quad \alpha_{\mathrm{raw}} = \sigma\!\left(f_{\boldsymbol{\theta}}(\mathbf{u})\right), \quad \alpha = \alpha_{\min} + (\alpha_{\max} - \alpha_{\min})\alpha_{\mathrm{raw}}, \quad d_{23} = \lfloor \alpha D_\rho \rceil, \quad d_{11} = D_\rho - d_{23}. $$
             </div>
             <p>
-                Here $f_{\boldsymbol{\theta}}$ is a lightweight MLP and $D$ is the bottleneck width. The clamped range keeps either anchor from being starved, and the integers $d_{23}$ and $d_{11}$ drive a binary rate mask on the transmitted symbols. LARA learns the channel-conditioned allocation from the geometry losses, without direct supervision on $\alpha$.
+                Training alternates between two equally likely modes. The sampling mode trains the codec under uniformly sampled allocation ratios, while the learning mode uses a differentiable mask to learn the channel-conditioned allocation from the geometry losses, without direct supervision on $\alpha$.
             </p>
 
             <h3 class="method-heading">Dual-Level Channel Modulator (DLCM)</h3>
             <p>
-                Once LARA fixes the per-anchor rate, the JSCC encoders compress the two anchors and DLCM protects them before they enter the channel. A single shared modulator is not adequate: the two anchors carry information with different statistical character, and the deep anchor additionally inherits a structural vulnerability, since its camera token has no spatial redundancy and noise on it cascades into the pose and then into the depth and point maps. DLCM therefore uses two structurally identical but parameter-independent paths, one per anchor, each a Channel-ModNet cascade conditioned on the SNR $\gamma$ and ending in a sigmoid gate $\mathbf{g}(\gamma)$ applied to the compressed anchor $\mathbf{y}$:
+                Once LARA fixes the per-anchor rate, the JSCC encoders compress the two anchors and DLCM protects them before they enter the channel. The deep anchor concentrates most of its energy in a small number of leading dimensions, while the shallow anchor distributes its energy more evenly. The deep anchor additionally inherits a structural vulnerability, since its camera token has no spatial redundancy and noise on it can propagate into pose, depth, and point-map predictions. DLCM therefore uses two structurally identical but parameter-independent modulation paths, one per anchor. Within each path, a Channel ModNet cascade conditioned on the SNR $\gamma$ produces a sigmoid gate $\mathbf{g}(\mathbf{y};\gamma)$ for the compressed anchor $\mathbf{y}$. The modulated anchor $\mathbf{s}$ is obtained through element-wise multiplication, denoted by $\odot$.
             </p>
             <div class="math-block">
-                $$ \mathbf{s} = \mathbf{y} \odot \mathbf{g}(\gamma). $$
+                $$ \mathbf{s}=\mathbf{y}\odot\mathbf{g}(\mathbf{y};\gamma). $$
             </div>
             <p>
-                A structurally symmetric demodulator, DLCD, mirrors DLCM at the receiver. The two ends share the SNR but not the weights, so DLCM and DLCD learn to communicate through an SNR-indexed family of coding policies.
+                A structurally symmetric Dual-Level Channel Demodulator (DLCD) mirrors DLCM at the receiver. The two ends share the SNR but maintain independent weights, allowing them to jointly learn an SNR-indexed family of coding policies.
             </p>
 
             <h3 class="method-heading">Cross-Layer Inverse Solver (CLIS)</h3>
             <p>
-                The DPT head needs four layers, but only the two anchors traverse the channel, so the receiver reconstructs the two non-transmitted layers locally, without any further channel use. Because each group is internally correlated, an auxiliary layer can be inferred from its same-group anchor, and the inference runs in a uniform deep-to-shallow direction. CLIS instantiates this with two parallel solvers, one per group:
+                The DPT head needs four layers, but only the two anchors traverse the channel, so the receiver reconstructs the two non-transmitted layers locally, without any further channel use. Because each group is internally correlated, an auxiliary layer can be inferred from its same-group anchor, and the inference runs in a uniform deep-to-shallow direction. CLIS instantiates this inference with two parallel solvers, one per group. Let $\hat{\mathbf{z}}_\ell$ denote the receiver's estimate of the features at layer $\ell$, and let $g_{\boldsymbol{\phi}_\ell}$ denote the inverse solver with learnable parameters $\boldsymbol{\phi}_\ell$ for the corresponding auxiliary layer.
             </p>
             <div class="math-block">
                 $$ \hat{\mathbf{z}}_{17} = g_{\boldsymbol{\phi}_{17}}\bigl(\hat{\mathbf{z}}_{23}\bigr), \qquad \hat{\mathbf{z}}_{4} = g_{\boldsymbol{\phi}_{4}}\bigl(\hat{\mathbf{z}}_{11}\bigr). $$
             </div>
             <p>
-                Each solver $g_{\boldsymbol{\phi}}$ is a small MLP, applied per token and per frame. The mapping is intentionally non-residual: the deep anchor and the shallow auxiliary differ in feature norm, and a residual path would let the larger-norm anchor mask the smaller-norm shallow signal that the DPT head relies on.
+                Each solver is a two-layer MLP, applied independently to every token position and every frame. The two solvers share the same structure but maintain independent parameters. The mapping is intentionally non-residual, allowing each solver to recover the auxiliary features at their native scale despite the discrepancy in feature norms across layers.
             </p>
         </section>
 
@@ -1709,7 +1705,7 @@
 @article{qin-vgtt,
     title   = {VGTT: Feed-Forward Visual Geometry Token Transmission for 6G Immersive Communication},
     author  = {Qin, Hai-Long and Dai, Jincheng and Wang, Sixian and Lu, Guo and Luo, Lei and Zhu, Ce and Zhang, Wenjun and Zhang, Ping},
-    journal = {arXiv preprint arXiv:2605.xxxxx},
+    journal = {IEEE Journal on Selected Areas in Communications},
     year    = {2026}
 }
 </pre>
