@@ -47,11 +47,7 @@ Synchronizing the 3D physical world with its digital counterpart is a core real-
 
 ## 🧩 Codebase Overview
 
-We release the core VGTT modules and the two-stage training implementation, together with instructions for training VGTT on CO3Dv2. For evaluation and benchmarking on other datasets, please follow the corresponding [official protocols](https://github.com/facebookresearch/vggt/blob/4b8be14b574b58c91ecd699122daf3d8004901d4/evaluation/README.md#camera-pose-estimation-on-co3d).
-
-We do not currently plan to release pretrained VGTT checkpoints and are working toward bringing VGTT to edge devices. For questions, please contact [hailong.qin@bupt.edu.cn](mailto:hailong.qin@bupt.edu.cn).
-
-The repository is organized as follows:
+We release the core VGTT modules and the two-stage training implementation, together with instructions for training VGTT on CO3Dv2. For evaluation and benchmarking on other datasets, please follow the corresponding [official protocols](https://github.com/facebookresearch/vggt/blob/4b8be14b574b58c91ecd699122daf3d8004901d4/evaluation/README.md#camera-pose-estimation-on-co3d). We do not currently plan to release pretrained VGTT checkpoints and are working toward bringing VGTT to edge devices. For questions, please contact [hailong.qin@bupt.edu.cn](mailto:hailong.qin@bupt.edu.cn). The repository is organized as follows:
 
 ```text
 VGTT/
@@ -86,16 +82,25 @@ VGTT/
 
 ## 🔄 Training Pipeline
 
-VGTT is trained in two stages, as illustrated below. Stage I performs channel-aware self-distillation to train the communication modules while keeping the pretrained VGGT backbone and geometry heads frozen. Stage II performs end-to-end geometry-forcing by jointly optimizing the communication modules, the deep backbone blocks, and the geometry heads.
-
-<p align="center">
-  <img src="./images/training.png" alt="VGTT two-stage training strategy" width="75%">
-</p>
-
-| Stage | Trainable components | Epochs | Peak learning rate |
-| :--- | :--- | :--- | :--- |
-| I: Channel-Aware Self-Distillation | VGTT communication modules | 200 | `1e-4` |
-| II: End-to-End Geometry-Forcing | Communication modules, AA frame/global blocks 18–23, and all three geometry heads | 100 | `1e-5` |
+<table>
+  <tr>
+    <td width="60%" rowspan="2" valign="middle">
+      <img src="./images/training.png" alt="VGTT two-stage training strategy" width="100%">
+    </td>
+    <td align="left" valign="middle">
+      <strong>Stage I · Channel-Aware Self-Distillation</strong><br><br>
+      Train the VGTT communication modules while keeping the pretrained VGGT backbone and geometry heads frozen.<br><br>
+      200 epochs · Peak LR <code>1e-4</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="left" valign="middle">
+      <strong>Stage II · End-to-End Geometry-Forcing</strong><br><br>
+      Jointly train the communication modules, AA frame/global blocks 18–23, and all three geometry heads.<br><br>
+      100 epochs · Peak LR <code>1e-5</code>
+    </td>
+  </tr>
+</table>
 
 Stage II starts from the best Stage I checkpoint and uses a fresh optimizer and learning-rate schedule.
 
