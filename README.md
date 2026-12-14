@@ -2,7 +2,7 @@
 
 # VGTT: Feed-Forward Visual Geometry Token Transmission<br>for 6G Immersive Communication
 
-[![arXiv](https://img.shields.io/badge/arXiv-2612.xxxxx-b31b1b.svg)](https://arxiv.org/abs/2612.xxxxx)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.18012-b31b1b.svg)](https://arxiv.org/abs/2612.18012)
 [![IEEE](https://img.shields.io/badge/IEEE-JSAC-blue.svg)](https://ieeexplore.ieee.org/document/11839524)
 [![Project Page](https://img.shields.io/badge/Project-Page-green.svg)](https://qin-jingyun.github.io/VGTT)
 [![License](https://img.shields.io/badge/License-MIT-yellowgreen.svg)](LICENSE)
